@@ -31,10 +31,14 @@ button{background:var(--btc);color:#1a1200;font-weight:800}
 input{background:var(--bg);color:var(--txt);border:1px solid #ffffff20}
 :focus-visible{outline:2px solid var(--btc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.isi{transition:none}}
+nav{display:flex;gap:8px}
+nav button{background:var(--card);color:var(--mut)}
+nav button[aria-pressed="true"]{background:var(--btc);color:#1a1200}
 </style>
 </head>
 <body>
-<header><h1 id="judul">Sinyal DI</h1><small>BTCUSD Bitstamp, M15</small></header>
+<header><h1 id="judul">Sinyal DI</h1><small id="sumber">BTCUSD Bitstamp, M15</small></header>
+<nav><button id="btc" aria-pressed="true">BTC</button><button id="xau" aria-pressed="false">XAU</button></nav>
 <div class="harga" id="harga">-</div>
 <small id="status">Isi URL fungsi di Pengaturan</small>
 <div class="duel">
@@ -58,14 +62,18 @@ const $ = id => document.getElementById(id);
 const waktu = t => new Date(t).toLocaleString("id-ID", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
 try { $("url").value = localStorage.getItem("url") || ""; } catch (e) {}
 
+let pasar = "btc", terakhir = 0;
 async function muat() {
   const url = $("url").value.trim();
   if (!url) return;
   $("status").textContent = "Memuat...";
+  const diminta = pasar;
+  terakhir = Date.now();
   try {
-    const res = await fetch(url + "?json=1", {cache: "no-store"});
+    const res = await fetch(url + "?json=1&s=" + diminta, {cache: "no-store"});
     if (!res.ok) throw new Error(await res.text());
     const d = await res.json();
+    if (diminta !== pasar) return;
     $("harga").textContent = "$" + d.harga.toLocaleString("en-US");
     $("plus").textContent = d.plus.toFixed(2);
     $("minus").textContent = d.minus.toFixed(2);
@@ -77,12 +85,24 @@ async function muat() {
     $("status").textContent = "Candle tutup: " + waktu(d.t);
     $("riwayat").innerHTML = d.riwayat.slice(0, 10).map(s =>
       `<div class="baris"><b class="${s.arah === "BUY" ? "BUY" : "SELL"}">${s.arah === "BUY" ? "BUY" : "SELL"}</b><span>${Number(s.harga).toLocaleString("en-US")}</span><span>${waktu(s.t)}</span></div>`
-    ).join("") || "Belum ada dalam 16 jam terakhir";
+    ).join("") || "Belum ada sinyal baru-baru ini";
   } catch (e) {
     $("status").textContent = "Gagal memuat: " + e.message;
   }
 }
 
+for (const id of ["btc", "xau"]) $(id).onclick = () => {
+  pasar = id;
+  $("btc").setAttribute("aria-pressed", id === "btc");
+  $("xau").setAttribute("aria-pressed", id === "xau");
+  $("sumber").textContent = id === "btc" ? "BTCUSD Bitstamp, M15" : "XAUUSD Twelve Data, M15";
+  for (const x of ["harga", "plus", "minus"]) $(x).textContent = "-";
+  $("bplus").style.width = $("bminus").style.width = "0";
+  $("riwayat").textContent = "";
+  $("arah").textContent = "Menunggu data";
+  $("arah").className = "arah";
+  muat();
+};
 $("simpan").onclick = () => {
   try { localStorage.setItem("url", $("url").value.trim()); } catch (e) {}
   if ($("url").value.trim()) $("atur").hidden = true;
@@ -96,7 +116,8 @@ $("tes").onclick = async () => {
     $("status").textContent = "Gagal: " + e.message;
   }
 };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) muat(); });
+const segar = () => { if (!document.hidden && (pasar === "btc" || Date.now() - terakhir >= 300000)) muat(); };
+document.addEventListener("visibilitychange", segar);
 // Pengaturan tampil hanya bila URL belum diisi, atau setelah judul diketuk 3 kali
 if (!$("url").value) $("atur").hidden = !($("atur").open = true);
 let ketuk = 0, jeda;
@@ -105,7 +126,7 @@ $("judul").onclick = () => {
   jeda = setTimeout(() => ketuk = 0, 800);
   if (++ketuk === 3) { $("atur").hidden = !$("atur").hidden; $("atur").open = !$("atur").hidden; ketuk = 0; }
 };
-setInterval(muat, 60000);
+setInterval(segar, 60000);
 muat();
 </script>
 </body>
