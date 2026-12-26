@@ -5,32 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f1115">
 <title>Sinyal DI</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-body{margin:0;padding:16px;background:#0f1115;color:#eee;font:16px system-ui,sans-serif}
-.k{background:#1a1e26;border-radius:14px;padding:16px;margin-bottom:12px}
-.harga{font-size:34px;font-weight:700}
-.dua{display:flex;gap:12px}.dua .k{flex:1;font-size:26px}
-small{display:block;color:#8b93a3;font-size:13px}
-.BUY{color:#2ecc71}.SELL{color:#ff5c5c}
-.baris{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #2a2f3a}
-button,input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:0;font-size:15px;margin-top:8px}
-button{background:#f7931a;color:#000;font-weight:600}
-input{background:#0f1115;color:#eee;border:1px solid #2a2f3a}
+:root{--bg:#0d1326;--card:#172038;--txt:#eef2ff;--mut:#8f9bbd;--up:#35d0a0;--dn:#ff6b81;--btc:#ffb020}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:480px;padding:20px 16px 32px;background:var(--bg);color:var(--txt);font:15px "Plus Jakarta Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:17px;margin:0}h2{font-size:16px;margin:28px 0 8px}
+small{color:var(--mut);font-size:13px}
+.harga{font-size:46px;font-weight:800;letter-spacing:-1.5px;margin:18px 0 0}
+.duel{background:var(--card);border-radius:24px;padding:20px;margin-top:20px}
+.arah{font-size:20px;font-weight:800;margin-bottom:6px}
+.di{display:flex;justify-content:space-between;margin-top:14px;font-weight:600}
+.jalur{position:relative;height:14px;background:#0d1326;border-radius:9px;margin-top:6px;overflow:hidden}
+.isi{height:100%;width:0;border-radius:9px;transition:width .5s}
+.jalur::after{content:"";position:absolute;left:40%;top:0;bottom:0;width:2px;background:var(--btc)}
+.BUY{color:var(--up)}.SELL{color:var(--dn)}
+.baris{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #ffffff14}
+.baris b{font-size:13px;text-align:center;padding:5px 0;border-radius:8px;background:color-mix(in srgb,currentColor 16%,transparent)}
+details{margin-top:28px;background:var(--card);border-radius:16px;padding:14px 16px}
+summary{font-weight:600;cursor:pointer}
+button,input{width:100%;padding:13px;border-radius:12px;border:0;font:inherit;margin-top:10px}
+button{background:var(--btc);color:#1a1200;font-weight:800}
+#tes{background:transparent;color:var(--txt);border:1px solid #ffffff30}
+input{background:var(--bg);color:var(--txt);border:1px solid #ffffff20}
+:focus-visible{outline:2px solid var(--btc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.isi{transition:none}}
 </style>
 </head>
 <body>
-<div class="k"><small>BTCUSD · Bitstamp · M15</small><div class="harga" id="harga">-</div><small id="status">Isi URL fungsi di bawah</small></div>
-<div class="dua">
-<div class="k BUY"><small>DI+</small><span id="plus">-</span></div>
-<div class="k SELL"><small>DI-</small><span id="minus">-</span></div>
+<header><h1 id="judul">Sinyal DI</h1><small>BTCUSD Bitstamp, M15</small></header>
+<div class="harga" id="harga">-</div>
+<small id="status">Isi URL fungsi di Pengaturan</small>
+<div class="duel">
+<div class="arah" id="arah">Menunggu data</div>
+<small>Garis kuning = batas 20</small>
+<div class="di BUY"><span>DI+</span><span id="plus">-</span></div>
+<div class="jalur"><div class="isi" id="bplus" style="background:var(--up)"></div></div>
+<div class="di SELL"><span>DI-</span><span id="minus">-</span></div>
+<div class="jalur"><div class="isi" id="bminus" style="background:var(--dn)"></div></div>
 </div>
-<div class="k"><small>Sinyal terakhir</small><div id="riwayat"></div></div>
-<div class="k">
-<small>URL fungsi Supabase</small>
-<input id="url" placeholder="https://xxxx.supabase.co/functions/v1/sinyal-di">
-<button id="simpan">Simpan &amp; muat</button>
+<h2>Sinyal terakhir</h2>
+<div id="riwayat"><small>Belum dimuat</small></div>
+<details id="atur" hidden>
+<summary>Pengaturan</summary>
+<input id="url" aria-label="URL fungsi Supabase" placeholder="https://xxxx.supabase.co/functions/v1/sinyal-di">
+<button id="simpan">Simpan dan muat</button>
 <button id="tes">Tes notifikasi</button>
-</div>
+</details>
 <script>
 const $ = id => document.getElementById(id);
 const waktu = t => new Date(t).toLocaleString("id-ID", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
@@ -47,6 +69,11 @@ async function muat() {
     $("harga").textContent = "$" + d.harga.toLocaleString("en-US");
     $("plus").textContent = d.plus.toFixed(2);
     $("minus").textContent = d.minus.toFixed(2);
+    $("bplus").style.width = Math.min(100, d.plus * 2) + "%";
+    $("bminus").style.width = Math.min(100, d.minus * 2) + "%";
+    const beli = d.plus > 20 && d.minus < 20, jual = d.minus > 20 && d.plus < 20;
+    $("arah").textContent = beli ? "Pembeli dominan" : jual ? "Penjual dominan" : "Belum ada yang dominan";
+    $("arah").className = "arah " + (beli ? "BUY" : jual ? "SELL" : "");
     $("status").textContent = "Candle tutup: " + waktu(d.t);
     $("riwayat").innerHTML = d.riwayat.slice(0, 10).map(s =>
       `<div class="baris"><b class="${s.arah === "BUY" ? "BUY" : "SELL"}">${s.arah === "BUY" ? "BUY" : "SELL"}</b><span>${Number(s.harga).toLocaleString("en-US")}</span><span>${waktu(s.t)}</span></div>`
@@ -58,6 +85,7 @@ async function muat() {
 
 $("simpan").onclick = () => {
   try { localStorage.setItem("url", $("url").value.trim()); } catch (e) {}
+  if ($("url").value.trim()) $("atur").hidden = true;
   muat();
 };
 $("tes").onclick = async () => {
@@ -69,6 +97,14 @@ $("tes").onclick = async () => {
   }
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) muat(); });
+// Pengaturan tampil hanya bila URL belum diisi, atau setelah judul diketuk 3 kali
+if (!$("url").value) $("atur").hidden = !($("atur").open = true);
+let ketuk = 0, jeda;
+$("judul").onclick = () => {
+  clearTimeout(jeda);
+  jeda = setTimeout(() => ketuk = 0, 800);
+  if (++ketuk === 3) { $("atur").hidden = !$("atur").hidden; $("atur").open = !$("atur").hidden; ketuk = 0; }
+};
 setInterval(muat, 60000);
 muat();
 </script>
