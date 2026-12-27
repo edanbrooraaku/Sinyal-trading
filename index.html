@@ -50,6 +50,7 @@ nav button[aria-pressed="true"]{background:var(--btc);color:#1a1200}
 <div class="jalur"><div class="isi" id="bminus" style="background:var(--dn)"></div></div>
 </div>
 <h2>Sinyal terakhir</h2>
+<small>Jam = waktu entry (saat candle tutup)</small>
 <div id="riwayat"><small>Belum dimuat</small></div>
 <details id="atur" hidden>
 <summary>Pengaturan</summary>
@@ -82,9 +83,9 @@ async function muat() {
     const beli = d.plus > 20 && d.minus < 20, jual = d.minus > 20 && d.plus < 20;
     $("arah").textContent = beli ? "Pembeli dominan" : jual ? "Penjual dominan" : "Belum ada yang dominan";
     $("arah").className = "arah " + (beli ? "BUY" : jual ? "SELL" : "");
-    $("status").textContent = "Candle tutup: " + waktu(d.t);
+    $("status").textContent = "Candle tutup: " + waktu(d.t + 900000);
     $("riwayat").innerHTML = d.riwayat.slice(0, 10).map(s =>
-      `<div class="baris"><b class="${s.arah === "BUY" ? "BUY" : "SELL"}">${s.arah === "BUY" ? "BUY" : "SELL"}</b><span>${Number(s.harga).toLocaleString("en-US")}</span><span>${waktu(s.t)}</span></div>`
+      `<div class="baris"><b class="${s.arah === "BUY" ? "BUY" : "SELL"}">${s.arah === "BUY" ? "BUY" : "SELL"}</b><span>${Number(s.harga).toLocaleString("en-US")}</span><span>${waktu(s.t + 900000)}</span></div>`
     ).join("") || "Belum ada sinyal baru-baru ini";
   } catch (e) {
     $("status").textContent = "Gagal memuat: " + e.message;
